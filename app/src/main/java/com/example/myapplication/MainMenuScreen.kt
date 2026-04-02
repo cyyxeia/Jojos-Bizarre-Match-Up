@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.myapplication.data.User
-import com.example.myapplication.R // This is the correct R file for your images!
 
 @Composable
 fun MainMenuScreen(navController: NavController, user: User?) {

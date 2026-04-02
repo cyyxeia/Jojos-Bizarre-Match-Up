@@ -25,7 +25,6 @@ import com.example.myapplication.data.AuthViewModel
 import com.example.myapplication.data.GameRepository
 import com.example.myapplication.data.JojoDatabase
 import com.example.myapplication.data.User
-import com.example.myapplication.R
 import com.example.myapplication.data.GameViewModel
 
 class MainActivity : ComponentActivity() {
