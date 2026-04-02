@@ -95,6 +95,17 @@ fun JojoGameApp(viewModelFactory: ViewModelProvider.Factory) {
                 userId = currentUser?.uid
             )
         }
+        composable("profile") {
+            ProfileScreen(
+                navController = navController,
+                user = currentUser,
+                viewModel = authViewModel
+            )
+        }
+
+        composable("settings") {
+            SettingsScreen(navController = navController)
+        }
         //CYRUS
         composable("cards_collection") {
             Text("Cards Collection Placeholder")

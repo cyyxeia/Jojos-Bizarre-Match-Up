@@ -98,16 +98,6 @@ fun MainMenuScreen(navController: NavController, user: User?) {
             MenuButton(text = "CARDS") { navController.navigate("cards_collection") }
             MenuButton(text = "SETTINGS") { navController.navigate("settings") }
         }
-
-        // 4. Logo at Bottom
-        Image(
-            painter = painterResource(id = R.drawable.bg_main), // Use your Logo drawable here!
-            contentDescription = "Logo",
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 32.dp)
-                .height(100.dp)
-        )
     }
 }
 
