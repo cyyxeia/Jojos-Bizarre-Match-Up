@@ -1,8 +1,9 @@
 package com.example.myapplication
 
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.alpha
+import com.example.myapplication.ui.theme.MyCustomFont
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -12,16 +13,18 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import androidx.compose.runtime.collectAsState
 import com.example.myapplication.data.AuthState
 import com.example.myapplication.data.AuthViewModel
 
@@ -29,123 +32,112 @@ import com.example.myapplication.data.AuthViewModel
 fun LoginScreen(navController: NavController, viewModel: AuthViewModel) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var passwordVisible by remember { mutableStateOf(false) }
     val authState by viewModel.authState.collectAsState()
 
     LaunchedEffect(authState) {
         if (authState is AuthState.Success) {
             viewModel.resetState()
             navController.navigate("main_menu") {
-                popUpTo("login") { inclusive = true } // Clear the backstack
+                popUpTo("login") { inclusive = true }
             }
         }
     }
+
     Box(modifier = Modifier.fillMaxSize()) {
-        // 1. Background Image
         Image(
-            painter = painterResource(id = R.drawable.bg_main), // Make sure your image name matches this exactly!
+            painter = painterResource(id = R.drawable.bg_image),
             contentDescription = "Background",
-            contentScale = ContentScale.Crop, // This makes the image fill the whole screen
-            modifier = Modifier.fillMaxSize()
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize().blur(radius = 12.dp)
         )
 
-        // 2. The Golden Login Card
-        Card(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(32.dp)
-                .fillMaxWidth(),
-            shape = RoundedCornerShape(8.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = Color(0xFFE5C158).copy(alpha = 0.95f) // Golden color
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-        ) {
+        Box(modifier = Modifier.align(Alignment.Center).padding(32.dp).fillMaxWidth()) {
+            // Your Manga Shadow Layer
+            Box(modifier = Modifier.matchParentSize().offset(x = 8.dp, y = 8.dp).background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(20.dp)))
+
+            // Main Card Container
             Column(
                 modifier = Modifier
+                    .alpha(0.8f)
+                    .background(
+                        brush = Brush.verticalGradient(colors = listOf(Color(0xFFFFF176), Color(0xFFFFB74D))),
+                        shape = RoundedCornerShape(20.dp)
+                    )
+                    .border(3.dp, Color.Black, RoundedCornerShape(20.dp))
                     .padding(24.dp)
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Title
                 Text(
                     text = "LOGIN",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = Color.Black,
-                    modifier = Modifier.padding(bottom = 24.dp)
+                    fontSize = 36.sp,
+                    fontFamily = MyCustomFont,
+                    color = Color.White,
+                    style = TextStyle(shadow = Shadow(Color.Black, offset = Offset(5f, 5f), blurRadius = 2f))
                 )
 
-                // Email Field
-                Text("Email:", modifier = Modifier.align(Alignment.Start), fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(24.dp))
+
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                    leadingIcon = { Icon(Icons.Default.Person, contentDescription = "User Icon") },
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White
-                    ),
-                    singleLine = true
+                    placeholder = { Text("Email", fontFamily = MyCustomFont) },
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.White, focusedContainerColor = Color.White)
                 )
 
-                // Password Field
-                Text("Password:", modifier = Modifier.align(Alignment.Start), fontWeight = FontWeight.Bold)
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
+                    placeholder = { Text("Password", fontFamily = MyCustomFont) },
                     modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-                    leadingIcon = { Icon(Icons.Default.Lock, contentDescription = "Lock Icon") },
-                    visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White
-                    ),
-                    singleLine = true
+                    shape = RoundedCornerShape(12.dp),
+                    visualTransformation = PasswordVisualTransformation(),
+                    colors = OutlinedTextFieldDefaults.colors(unfocusedContainerColor = Color.White, focusedContainerColor = Color.White)
                 )
 
-                // Login Button
-                Button(
-                    onClick = {
-                        if (email.isNotEmpty() && password.isNotEmpty()) {
-                            viewModel.login(email, password)
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFB8860B)),
-                    modifier = Modifier.fillMaxWidth(0.6f),
-                    enabled = authState !is AuthState.Loading
-                ) {
-                    if (authState is AuthState.Loading) {
-                        CircularProgressIndicator(color = Color.Black, modifier = Modifier.size(20.dp))
-                    } else {
-                        Text("Login", color = Color.Black, fontWeight = FontWeight.Bold)
-                    }
-                }
-
-// Optional: Error message display
+                // Error Message Display
                 if (authState is AuthState.Error) {
                     Text(
                         text = (authState as AuthState.Error).message,
                         color = Color.Red,
                         fontSize = 12.sp,
-                        modifier = Modifier.padding(top = 8.dp)
+                        modifier = Modifier.padding(bottom = 8.dp)
                     )
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(
+                        onClick = { navController.navigate("signup") },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                        border = BorderStroke(2.dp, Color.Black),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("SIGN-UP", color = Color.Black, fontFamily = MyCustomFont)
+                    }
 
-                // Sign Up Link
-                Text(
-                    text = "Don't have account?",
-                    fontSize = 12.sp,
-                    color = Color.Black
-                )
+                    Button(
+                        onClick = { viewModel.login(email, password) },
+                        modifier = Modifier.weight(1f),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFAB47BC)),
+                        border = BorderStroke(2.dp, Color.Black),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("LOGIN", color = Color.White, fontFamily = MyCustomFont)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Text(text = "Don't have an account?", fontSize = 12.sp, fontFamily = MyCustomFont)
                 Text(
                     text = "Create account here",
-                    fontSize = 12.sp,
-                    color = Color.Blue,
-                    modifier = Modifier.clickable { navController.navigate("signup") }
+                    color = Color(0xFF1565C0),
+                    modifier = Modifier.clickable { navController.navigate("signup") },
+                    fontFamily = MyCustomFont,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }

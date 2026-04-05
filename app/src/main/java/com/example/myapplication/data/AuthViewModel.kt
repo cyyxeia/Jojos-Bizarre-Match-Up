@@ -6,47 +6,52 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
-class AuthViewModel(private val repository: GameRepository) : ViewModel() {
+sealed class AuthState {
+    object Idle : AuthState()
+    object Loading : AuthState()
+    object SignupComplete : AuthState()
+    data class Success(val user: User) : AuthState()
+    data class Error(val message: String) : AuthState()
+}
 
-    // States to let the UI know what's happening
+class AuthViewModel(private val repository: GameRepository) : ViewModel() {
     private val _authState = MutableStateFlow<AuthState>(AuthState.Idle)
     val authState: StateFlow<AuthState> = _authState
 
-    fun login(email: String, passwordHash: String) {
-        _authState.value = AuthState.Loading
-        viewModelScope.launch {
-            val user = repository.loginUser(email, passwordHash)
-            if (user != null) {
-                _authState.value = AuthState.Success(user)
-            } else {
-                _authState.value = AuthState.Error("Invalid email or password")
-            }
-        }
-    }
-
-    fun signup(username: String, email: String, passwordHash: String) {
-        _authState.value = AuthState.Loading
-        viewModelScope.launch {
-            val newUser = User(username = username, email = email, passwordHash = passwordHash)
-            val success = repository.registerUser(newUser)
-            if (success) {
-                _authState.value = AuthState.SignupComplete
-            } else {
-                _authState.value = AuthState.Error("Email already exists")
-            }
-        }
-    }
+    // Temporary "Database" in memory to store your registered account
+    private var registeredUser: User? = null
+    private var registeredPassword = ""
 
     fun resetState() {
         _authState.value = AuthState.Idle
     }
-}
 
-// A simple way to represent the different states of the authentication process
-sealed class AuthState {
-    object Idle : AuthState()
-    object Loading : AuthState()
-    data class Success(val user: User) : AuthState()
-    object SignupComplete : AuthState()
-    data class Error(val message: String) : AuthState()
+    fun signup(username: String, email: String, pass: String) {
+        viewModelScope.launch {
+            _authState.value = AuthState.Loading
+            // Save the credentials so we can check them later
+            registeredUser = User(id = "1", username = username, email = email)
+            registeredPassword = pass
+
+            _authState.value = AuthState.SignupComplete
+        }
+    }
+
+    fun login(email: String, pass: String) {
+        viewModelScope.launch {
+            _authState.value = AuthState.Loading
+
+            // THE CRITICAL CHECK: Matches current input against registered data
+            if (registeredUser != null && email == registeredUser?.email && pass == registeredPassword) {
+                _authState.value = AuthState.Success(registeredUser!!)
+            } else {
+                // If it doesn't match, throw the error instead of logging in
+                _authState.value = AuthState.Error("Invalid email or password.")
+            }
+        }
+    }
+
+    fun logout() {
+        _authState.value = AuthState.Idle
+    }
 }

@@ -1,26 +1,27 @@
 package com.example.myapplication.data
 
-import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.Query
+import androidx.room.*
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface GameDao {
-    // --- User Queries ---
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insertUser(user: User): Long
+    // --- SCORE LOGIC ---
+    @Insert
+    suspend fun insertScore(score: ScoreEntity)
 
-    @Query("SELECT * FROM users WHERE email = :email LIMIT 1")
-    suspend fun getUserByEmail(email: String): User?
+    // Gets global top 10 for the Hall of Fame
+    @Query("SELECT * FROM leaderboard ORDER BY score DESC LIMIT 10")
+    fun getTopTenScores(): Flow<List<ScoreEntity>>
 
-    @Query("UPDATE users SET topScore = :newScore WHERE uid = :userId AND :newScore > topScore")
-    suspend fun updateTopScore(userId: Int, newScore: Int)
+    // Gets personal best for a specific user
+    @Query("SELECT MAX(score) FROM leaderboard WHERE userId = :currentUserId")
+    fun getPersonalBest(currentUserId: String): Flow<Int?>
 
-    // --- Card Queries ---
+    // --- COLLECTION LOGIC ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun unlockCard(card: UnlockedCard)
 
-    @Query("SELECT * FROM unlocked_cards WHERE userId = :userId")
-    suspend fun getUnlockedCardsForUser(userId: Int): List<UnlockedCard>
+    // ONLY returns cards that belong to the logged-in user
+    @Query("SELECT * FROM unlocked_cards WHERE userId = :currentUserId")
+    fun getCardsForUser(currentUserId: String): Flow<List<UnlockedCard>>
 }

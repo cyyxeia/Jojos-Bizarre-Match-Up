@@ -1,26 +1,23 @@
 package com.example.myapplication.data
 
-class GameRepository(private val gameDao: GameDao) {
+import kotlinx.coroutines.flow.Flow
 
-    suspend fun registerUser(user: User): Boolean {
-        val id = gameDao.insertUser(user)
-        return id != -1L // Returns true if successful, false if email already exists
+class GameRepository(val gameDao: GameDao) {
+
+    // --- LEADERBOARD ---
+    val topScores: Flow<List<ScoreEntity>> = gameDao.getTopTenScores()
+
+    suspend fun saveNewScore(userId: String, username: String, score: Int, difficulty: String) {
+        gameDao.insertScore(ScoreEntity(userId = userId, username = username, score = score, difficulty = difficulty))
     }
 
-    suspend fun loginUser(email: String, passwordHash: String): User? {
-        val user = gameDao.getUserByEmail(email)
-        if (user != null && user.passwordHash == passwordHash) {
-            return user
-        }
-        return null
+    // --- COLLECTION ---
+    fun getCardsForUser(userId: String): Flow<List<UnlockedCard>> {
+        return gameDao.getCardsForUser(userId)
     }
 
-    suspend fun unlockNewCard(userId: Int, characterId: Int) {
-        val card = UnlockedCard(characterId = characterId, userId = userId, dateUnlocked = System.currentTimeMillis())
-        gameDao.unlockCard(card)
-    }
-
-    suspend fun getUserUnlockedCards(userId: Int): List<UnlockedCard> {
-        return gameDao.getUnlockedCardsForUser(userId)
+    // This is the function that was likely missing the connection
+    suspend fun unlockStand(name: String, userId: String) {
+        gameDao.unlockCard(UnlockedCard(standName = name, userId = userId, isUnlocked = true))
     }
 }

@@ -2,34 +2,43 @@ package com.example.myapplication
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.example.myapplication.data.AuthViewModel
-import com.example.myapplication.data.User
+import com.example.myapplication.ui.theme.MyCustomFont
+
+// THE FIX: Import everything from the data folder
+import com.example.myapplication.data.*
 
 @Composable
-fun ProfileScreen(navController: NavController, user: User?, viewModel: AuthViewModel) {
+fun ProfileScreen(
+    navController: NavController,
+    user: User?,
+    viewModel: AuthViewModel
+) {
     Box(modifier = Modifier.fillMaxSize()) {
-        // Background Image
+        // 1. Background Image
         Image(
             painter = painterResource(id = R.drawable.bg_main),
-            contentDescription = "Background",
+            contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
@@ -37,97 +46,94 @@ fun ProfileScreen(navController: NavController, user: User?, viewModel: AuthView
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
-                .statusBarsPadding(),
+                .statusBarsPadding()
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top Bar with Close Button
+            // Header Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Default.Clear,
-                    contentDescription = "Close",
-                    tint = Color.White,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .background(Color.Black.copy(alpha = 0.5f), CircleShape)
-                        .padding(4.dp)
-                        .clickable { navController.popBackStack() } // Goes back to Main Menu
+                IconButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier.background(Color.Black, CircleShape).border(2.dp, Color.White, CircleShape)
+                ) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
+                }
+                Spacer(modifier = Modifier.width(16.dp))
+                Text(
+                    text = "PROFILE",
+                    fontFamily = MyCustomFont,
+                    fontSize = 32.sp,
+                    color = Color.White,
+                    style = TextStyle(shadow = Shadow(Color.Black, Offset(4f, 4f), 2f))
                 )
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(40.dp))
 
-            // The Golden Profile Card
-            Card(
-                modifier = Modifier.fillMaxWidth(0.9f),
-                shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFFE5C158).copy(alpha = 0.95f) // Gold
-                ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            // 2. Profile Card
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(20.dp))
+                    .border(2.dp, Color(0xFFFFB74D), RoundedCornerShape(20.dp))
+                    .padding(24.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(24.dp).fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "PROFILE",
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.Black,
-                        modifier = Modifier.padding(bottom = 16.dp)
-                    )
-
-                    // Profile Icon Placeholder
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                    // Avatar Placeholder
                     Box(
                         modifier = Modifier
                             .size(100.dp)
                             .clip(CircleShape)
                             .background(Color.White)
-                            .padding(4.dp)
-                            .clip(CircleShape)
-                            .background(Color.Gray)
+                            .border(3.dp, Color.Black, CircleShape),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Icon(
-                            painter = painterResource(id = android.R.drawable.ic_menu_report_image),
-                            contentDescription = "Profile Icon",
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .size(60.dp), // Chained together!
-                            tint = Color.White
+                        Image(
+                            painter = painterResource(id = R.drawable.star_platinum), // Sample Avatar
+                            contentDescription = null,
+                            modifier = Modifier.size(80.dp)
                         )
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // User Info
-                    Text("Name:", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black)
-                    Text(user?.username ?: "Guest1234", fontSize = 20.sp, color = Color.Black, modifier = Modifier.padding(bottom = 8.dp))
+                    // User Info - Accessing properties safely
+                    ProfileInfoRow(label = "USERNAME", value = user?.username ?: "N/A")
+                    ProfileInfoRow(label = "EMAIL", value = user?.email ?: "N/A")
 
-                    Text("Email:", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black)
-                    Text(user?.email ?: "Guestemail@email.com", fontSize = 18.sp, color = Color.DarkGray, modifier = Modifier.padding(bottom = 16.dp))
+                    // If your User class doesn't have topScore yet, this will default to "0"
+                    ProfileInfoRow(label = "HIGHEST SCORE", value = "0")
 
-                    // Top Score
-                    Text("Top Score:", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.Black)
-                    Text("${user?.topScore ?: 0}", fontWeight = FontWeight.ExtraBold, fontSize = 32.sp, color = Color(0xFF8B0000), modifier = Modifier.padding(bottom = 24.dp))
+                    Spacer(modifier = Modifier.height(32.dp))
 
                     // Logout Button
                     Button(
                         onClick = {
-                            viewModel.resetState() // Reset auth state
+                            viewModel.logout()
                             navController.navigate("login") {
-                                popUpTo(0) // Clears the backstack so they can't hit "back" to return to the game
+                                popUpTo("main_menu") { inclusive = true }
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF333333)) // Dark button
+                        modifier = Modifier.fillMaxWidth().height(50.dp).border(2.dp, Color.Black, RoundedCornerShape(10.dp)),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                        shape = RoundedCornerShape(10.dp)
                     ) {
-                        Text("Logout", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text("LOGOUT", color = Color.Black, fontWeight = FontWeight.Bold, fontFamily = MyCustomFont)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+fun ProfileInfoRow(label: String, value: String) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(text = label, color = Color(0xFFFFB74D), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(text = value, color = Color.White, fontSize = 18.sp, fontFamily = MyCustomFont)
+        Divider(color = Color.White.copy(alpha = 0.2f), thickness = 1.dp, modifier = Modifier.padding(top = 4.dp))
     }
 }
