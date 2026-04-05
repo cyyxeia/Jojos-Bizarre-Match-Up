@@ -6,7 +6,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [ScoreEntity::class, UnlockedCard::class],
+    entities = [User::class, ScoreEntity::class, UnlockedCard::class],
     version = 1,
     exportSchema = false
 )
@@ -24,7 +24,7 @@ abstract class JojoDatabase : RoomDatabase() {
                     JojoDatabase::class.java,
                     "jojo_database"
                 )
-                    .fallbackToDestructiveMigration() // Useful for development if you change the table structure
+                    .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance
                 instance

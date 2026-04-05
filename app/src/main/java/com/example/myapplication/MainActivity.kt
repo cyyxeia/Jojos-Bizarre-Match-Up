@@ -66,7 +66,7 @@ fun JojoGameApp(viewModelFactory: ViewModelProvider.Factory) {
     val currentUser = (authState as? AuthState.Success)?.user
 
     // --- THE BRIDGE LOGIC ---
-    // Links the logged-in user to the GameViewModel so cards unlock for them
+    // Links the logged-in user to the GameViewModel so cards and scores load for them
     LaunchedEffect(currentUser) {
         currentUser?.let { user ->
             gameViewModel.setUserId(user.id)
@@ -105,7 +105,8 @@ fun JojoGameApp(viewModelFactory: ViewModelProvider.Factory) {
             ProfileScreen(
                 navController = navController,
                 user = currentUser,
-                viewModel = authViewModel
+                viewModel = authViewModel,
+                gameViewModel = gameViewModel
             )
         }
 

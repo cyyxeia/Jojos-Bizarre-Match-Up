@@ -18,10 +18,6 @@ class AuthViewModel(private val repository: GameRepository) : ViewModel() {
     private val _authState = MutableStateFlow<AuthState>(AuthState.Idle)
     val authState: StateFlow<AuthState> = _authState
 
-    // Temporary "Database" in memory to store your registered account
-    private var registeredUser: User? = null
-    private var registeredPassword = ""
-
     fun resetState() {
         _authState.value = AuthState.Idle
     }
@@ -29,10 +25,8 @@ class AuthViewModel(private val repository: GameRepository) : ViewModel() {
     fun signup(username: String, email: String, pass: String) {
         viewModelScope.launch {
             _authState.value = AuthState.Loading
-            // Save the credentials so we can check them later
-            registeredUser = User(id = "1", username = username, email = email)
-            registeredPassword = pass
-
+            val newUser = User(id = email, username = username, email = email, password = pass)
+            repository.gameDao.insertUser(newUser)
             _authState.value = AuthState.SignupComplete
         }
     }
@@ -40,12 +34,11 @@ class AuthViewModel(private val repository: GameRepository) : ViewModel() {
     fun login(email: String, pass: String) {
         viewModelScope.launch {
             _authState.value = AuthState.Loading
+            val user = repository.gameDao.getUserByEmail(email)
 
-            // THE CRITICAL CHECK: Matches current input against registered data
-            if (registeredUser != null && email == registeredUser?.email && pass == registeredPassword) {
-                _authState.value = AuthState.Success(registeredUser!!)
+            if (user != null && user.password == pass) {
+                _authState.value = AuthState.Success(user)
             } else {
-                // If it doesn't match, throw the error instead of logging in
                 _authState.value = AuthState.Error("Invalid email or password.")
             }
         }
