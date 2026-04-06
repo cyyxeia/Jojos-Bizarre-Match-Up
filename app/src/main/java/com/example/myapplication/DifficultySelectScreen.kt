@@ -137,7 +137,7 @@ fun DifficultySelectScreen(navController: NavController) {
                     Button(
                         onClick = {
                             // Passing the difficulty to the next screen
-                            navController.navigate("game_board/$selectedDifficulty")
+                            navController.navigate("game_board/$selectedDifficulty/$selectedTimer")
                         },
                         modifier = Modifier
                             .fillMaxWidth(0.7f)

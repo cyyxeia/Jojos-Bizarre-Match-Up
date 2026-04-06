@@ -3,6 +3,7 @@ package com.example.myapplication.data
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
+// --- DATABASE USER MODEL ---
 @Entity(tableName = "users")
 data class User(
     @PrimaryKey val id: String,
@@ -11,6 +12,7 @@ data class User(
     val password: String
 )
 
+// --- LEADERBOARD ENTITY ---
 @Entity(tableName = "leaderboard")
 data class ScoreEntity(
     @PrimaryKey(autoGenerate = true) val id: Int = 0,
@@ -21,6 +23,7 @@ data class ScoreEntity(
     val timestamp: Long = System.currentTimeMillis()
 )
 
+// --- COLLECTION ENTITY ---
 @Entity(tableName = "unlocked_cards", primaryKeys = ["standName", "userId"])
 data class UnlockedCard(
     val standName: String,

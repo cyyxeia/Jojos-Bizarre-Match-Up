@@ -1,12 +1,7 @@
 package com.example.myapplication
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.ui.graphics.graphicsLayer
-import com.example.myapplication.ui.theme.MyCustomFont
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.shape.CircleShape
@@ -18,9 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -32,9 +25,10 @@ import androidx.navigation.NavController
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.example.myapplication.data.GameViewModel
+import com.example.myapplication.data.User
+import com.example.myapplication.ui.theme.MyCustomFont
 import kotlin.math.max
 
-// Data model for cards
 data class MemoryCard(
     val id: Int,
     val imageRes: Int,
@@ -47,9 +41,11 @@ fun GameBoardScreen(
     navController: NavController,
     viewModel: GameViewModel,
     difficulty: String,
-    userId: String?
+    user: User?,
+    initialTime: Int
 ) {
     val scope = rememberCoroutineScope()
+    val pBest by viewModel.currentUserHighScore.collectAsState()
 
     val (rows, cols) = when (difficulty.lowercase()) {
         "easy" -> 4 to 3
@@ -66,39 +62,29 @@ fun GameBoardScreen(
         R.drawable.whitesnake, R.drawable.tusk, R.drawable.soft_and_wet
     )
 
-    var cards by remember {
-        mutableStateOf<List<MemoryCard>>(createGameDeck(rows * cols, allStandImages))
-    }
+    var cards by remember { mutableStateOf(createGameDeck(rows * cols, allStandImages)) }
     var flippedIndices by remember { mutableStateOf<List<Int>>(emptyList()) }
     var score by remember { mutableIntStateOf(0) }
-    var timeLeft by remember { mutableIntStateOf(60) }
+    var timeLeft by remember { mutableIntStateOf(initialTime) }
     var isPaused by remember { mutableStateOf(false) }
     var isGameOver by remember { mutableStateOf(false) }
     var isWin by remember { mutableStateOf(false) }
-    var lastFlipTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var lastMatchTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
-    // DYNAMIC DATA: Get Personal Best from ViewModel
-    val pBest = viewModel.getPersonalBest("Cyrus")
-
-    // Win Detection & Score Submission
-    LaunchedEffect(key1 = cards) {
+    LaunchedEffect(cards) {
         if (cards.isNotEmpty() && cards.all { it.isMatched }) {
             delay(500)
             isWin = true
-
-            // --- THE FIXED LINE 91 ---
-            // Parameters: userId, name, score, difficulty
             viewModel.submitScore(
-                userId = userId ?: "Guest",
-                name = "Cyrus",
+                userId = user?.id ?: "Guest_ID",
+                name = user?.username ?: "Guest",
                 score = score,
                 difficulty = difficulty
             )
         }
     }
 
-    // Timer Logic
-    LaunchedEffect(key1 = timeLeft, key2 = isPaused, key3 = isWin) {
+    LaunchedEffect(timeLeft, isPaused, isWin) {
         if (timeLeft > 0 && !isPaused && !isGameOver && !isWin) {
             delay(1000L)
             timeLeft--
@@ -108,17 +94,9 @@ fun GameBoardScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Image(
-            painter = painterResource(id = R.drawable.bg_main),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize()
-        )
+        Image(painter = painterResource(id = R.drawable.bg_main), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
 
-        Column(
-            modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 GameStatBadge(label = "SCORE", value = score.toString())
                 IconButton(onClick = { isPaused = true }, modifier = Modifier.background(Color.Black, CircleShape).size(50.dp).border(2.dp, Color.White, CircleShape)) {
@@ -126,9 +104,7 @@ fun GameBoardScreen(
                 }
                 GameStatBadge(label = "TIME", value = "${timeLeft}s")
             }
-
             Spacer(modifier = Modifier.height(20.dp))
-
             Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(cols),
@@ -144,26 +120,22 @@ fun GameBoardScreen(
                                 if (flippedIndices.size < 2 && !card.isFlipped && !card.isMatched && !isPaused && !isGameOver && !isWin) {
                                     cards = cards.toMutableList().apply { this[index] = card.copy(isFlipped = true) }
                                     flippedIndices = flippedIndices + index
-
                                     if (flippedIndices.size == 2) {
                                         scope.launch {
                                             delay(800)
                                             val firstIdx = flippedIndices[0]
                                             val secondIdx = flippedIndices[1]
-
                                             if (cards[firstIdx].imageRes == cards[secondIdx].imageRes) {
                                                 cards = cards.toMutableList().apply {
                                                     this[firstIdx] = this[firstIdx].copy(isMatched = true)
                                                     this[secondIdx] = this[secondIdx].copy(isMatched = true)
                                                 }
-
-                                                // UNLOCK STAND IN DATABASE
-                                                val standName = getStandName(cards[firstIdx].imageRes)
-                                                viewModel.unlockStand(standName)
-
                                                 val currentTime = System.currentTimeMillis()
-                                                val timeTaken = (currentTime - lastFlipTime) / 1000
-                                                score += max(10, 100 - (timeTaken.toInt() * 10))
+                                                val secondsTaken = (currentTime - lastMatchTime) / 1000
+                                                val bonus = max(20, 100 - (secondsTaken.toInt() * 10))
+                                                score += bonus
+                                                lastMatchTime = currentTime
+                                                viewModel.unlockStand(getStandName(cards[firstIdx].imageRes))
                                             } else {
                                                 cards = cards.toMutableList().apply {
                                                     this[firstIdx] = this[firstIdx].copy(isFlipped = false)
@@ -171,7 +143,6 @@ fun GameBoardScreen(
                                                 }
                                             }
                                             flippedIndices = emptyList()
-                                            lastFlipTime = System.currentTimeMillis()
                                         }
                                     }
                                 }
@@ -182,46 +153,19 @@ fun GameBoardScreen(
             }
         }
 
-        // --- OVERLAYS ---
-        if (isPaused) {
-            GameOverlay(title = "PAUSED", primaryLabel = "RESUME", onPrimaryAction = { isPaused = false }, secondaryLabel = "RETRY", onSecondaryAction = { navController.navigate("difficulty_select") }, onExitAction = { navController.navigate("main_menu") })
-        }
-        if (isGameOver) {
-            GameOverlay(title = "TIME'S UP!", primaryLabel = "PLAY AGAIN", onPrimaryAction = { navController.navigate("difficulty_select") }, secondaryLabel = "RANKINGS", onSecondaryAction = { navController.navigate("leaderboard") }, onExitAction = { navController.navigate("main_menu") } )
-        }
-        if (isWin) {
-            GameOverlay(
-                title = "YOU WIN!",
-                scoreDisplay = score.toString(),
-                bestScore = pBest.toString(),
-                primaryLabel = "PLAY AGAIN",
-                onPrimaryAction = { navController.navigate("difficulty_select") { popUpTo("main_menu") { inclusive = false } } },
-                secondaryLabel = "RANKINGS",
-                onSecondaryAction = { navController.navigate("leaderboard") },
-                onExitAction = { navController.navigate("main_menu") }
-            )
-        }
+        if (isPaused) GameOverlay(title = "PAUSED", primaryLabel = "RESUME", onPrimaryAction = { isPaused = false }, secondaryLabel = "RETRY", onSecondaryAction = { navController.navigate("difficulty_select") }, onExitAction = { navController.navigate("main_menu") })
+        if (isGameOver) GameOverlay(title = "TIME'S UP!", primaryLabel = "PLAY AGAIN", onPrimaryAction = { navController.navigate("difficulty_select") }, secondaryLabel = "RANKINGS", onSecondaryAction = { navController.navigate("leaderboard") }, onExitAction = { navController.navigate("main_menu") } )
+        if (isWin) GameOverlay(title = "YOU WIN!", scoreDisplay = score.toString(), bestScore = pBest.toString(), primaryLabel = "PLAY AGAIN", onPrimaryAction = { navController.navigate("difficulty_select") { popUpTo("main_menu") { inclusive = false } } }, secondaryLabel = "RANKINGS", onSecondaryAction = { navController.navigate("leaderboard") }, onExitAction = { navController.navigate("main_menu") })
     }
 }
 
-fun getStandName(resId: Int): String {
-    return when(resId) {
-        R.drawable.star_platinum -> "star_platinum"
-        R.drawable.the_world -> "the_world"
-        R.drawable.hermit_purple -> "hermit_purple"
-        R.drawable.hierophant_green -> "hierophant_green"
-        R.drawable.silver_chariot -> "silver_chariot"
-        R.drawable.crazy_diamond -> "crazy_diamond"
-        R.drawable.killer_queen -> "killer_queen"
-        R.drawable.the_hand -> "the_hand"
-        R.drawable.gold_experience -> "gold_experience"
-        R.drawable.sticky_fingers -> "sticky_fingers"
-        R.drawable.king_crimson -> "king_crimson"
-        R.drawable.stone_free -> "stone_free"
-        R.drawable.whitesnake -> "whitesnake"
-        R.drawable.tusk -> "tusk"
-        R.drawable.soft_and_wet -> "soft_and_wet"
-        else -> "unknown"
+@Composable
+fun GameStatBadge(label: String, value: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text = label, fontFamily = MyCustomFont, fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+        Box(modifier = Modifier.background(Color.Black, RoundedCornerShape(8.dp)).border(2.dp, Color(0xFFFFB74D), RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 4.dp)) {
+            Text(text = value, fontFamily = MyCustomFont, fontSize = 18.sp, color = Color(0xFFFFB74D))
+        }
     }
 }
 
@@ -244,23 +188,6 @@ fun GameCard(card: MemoryCard, onCardClick: () -> Unit) {
     }
 }
 
-fun createGameDeck(totalCards: Int, images: List<Int>): List<MemoryCard> {
-    val numPairs = totalCards / 2
-    val gameImages = images.take(numPairs)
-    val deckImages = (gameImages + gameImages).shuffled()
-    return deckImages.mapIndexed { index, imgRes -> MemoryCard(index, imgRes) }
-}
-
-@Composable
-fun GameStatBadge(label: String, value: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(text = label, fontFamily = MyCustomFont, fontSize = 12.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-        Box(modifier = Modifier.background(Color.Black, RoundedCornerShape(8.dp)).border(2.dp, Color(0xFFFFB74D), RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 4.dp)) {
-            Text(text = value, fontFamily = MyCustomFont, fontSize = 18.sp, color = Color(0xFFFFB74D))
-        }
-    }
-}
-
 @Composable
 fun GameOverlay(title: String, scoreDisplay: String? = null, bestScore: String? = null, primaryLabel: String, onPrimaryAction: () -> Unit, secondaryLabel: String, onSecondaryAction: () -> Unit, onExitAction: () -> Unit) {
     Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)), contentAlignment = Alignment.Center) {
@@ -272,9 +199,7 @@ fun GameOverlay(title: String, scoreDisplay: String? = null, bestScore: String? 
                     Spacer(modifier = Modifier.height(16.dp))
                     Text("SCORE: $it", fontFamily = MyCustomFont, fontSize = 24.sp, color = Color.Black, fontWeight = FontWeight.ExtraBold)
                 }
-                bestScore?.let {
-                    Text("PERSONAL BEST: $it", fontFamily = MyCustomFont, fontSize = 14.sp, color = Color.Black.copy(alpha = 0.6f))
-                }
+                bestScore?.let { Text("PERSONAL BEST: $it", fontFamily = MyCustomFont, fontSize = 14.sp, color = Color.Black.copy(alpha = 0.6f)) }
                 Spacer(modifier = Modifier.height(32.dp))
                 OverlayButton(primaryLabel, Color.White, Color.Black, onPrimaryAction)
                 Spacer(modifier = Modifier.height(12.dp))
@@ -290,5 +215,33 @@ fun GameOverlay(title: String, scoreDisplay: String? = null, bestScore: String? 
 fun OverlayButton(text: String, bgColor: Color, txtColor: Color, onClick: () -> Unit) {
     Button(onClick = onClick, modifier = Modifier.fillMaxWidth().height(55.dp).border(2.dp, Color.Black, RoundedCornerShape(10.dp)), colors = ButtonDefaults.buttonColors(containerColor = bgColor), shape = RoundedCornerShape(10.dp)) {
         Text(text = text, fontFamily = MyCustomFont, color = txtColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+fun createGameDeck(totalCards: Int, images: List<Int>): List<MemoryCard> {
+    val numPairs = totalCards / 2
+    val gameImages = images.take(numPairs)
+    val deckImages = (gameImages + gameImages).shuffled()
+    return deckImages.mapIndexed { index, imgRes -> MemoryCard(index, imgRes) }
+}
+
+fun getStandName(resId: Int): String {
+    return when(resId) {
+        R.drawable.star_platinum -> "star_platinum"
+        R.drawable.the_world -> "the_world"
+        R.drawable.hermit_purple -> "hermit_purple"
+        R.drawable.hierophant_green -> "hierophant_green"
+        R.drawable.silver_chariot -> "silver_chariot"
+        R.drawable.crazy_diamond -> "crazy_diamond"
+        R.drawable.killer_queen -> "killer_queen"
+        R.drawable.the_hand -> "the_hand"
+        R.drawable.gold_experience -> "gold_experience"
+        R.drawable.sticky_fingers -> "sticky_fingers"
+        R.drawable.king_crimson -> "king_crimson"
+        R.drawable.stone_free -> "stone_free"
+        R.drawable.whitesnake -> "whitesnake"
+        R.drawable.tusk -> "tusk"
+        R.drawable.soft_and_wet -> "soft_and_wet"
+        else -> "unknown"
     }
 }

@@ -34,6 +34,7 @@ fun ProfileScreen(
     viewModel: AuthViewModel,
     gameViewModel: GameViewModel
 ) {
+    // Collecting the live high score from the database
     val highScore by gameViewModel.currentUserHighScore.collectAsState()
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -48,7 +49,6 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxSize().statusBarsPadding().padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Header Row
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(
                     onClick = { navController.popBackStack() },
@@ -68,15 +68,9 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(40.dp))
 
-            // Main Manga-Themed Card
             Box(modifier = Modifier.fillMaxWidth(0.95f)) {
-                // Shadow Layer
-                Box(
-                    modifier = Modifier.matchParentSize().offset(8.dp, 8.dp)
-                        .background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
-                )
+                Box(modifier = Modifier.matchParentSize().offset(8.dp, 8.dp).background(Color.Black.copy(alpha = 0.3f), RoundedCornerShape(20.dp)))
 
-                // Gradient Content Card
                 Column(
                     modifier = Modifier.background(
                         brush = Brush.verticalGradient(listOf(Color(0xFFFFF176), Color(0xFFFFB74D))),
@@ -86,10 +80,8 @@ fun ProfileScreen(
                         .padding(24.dp).fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Avatar with Heavy Border
                     Box(
-                        modifier = Modifier.size(110.dp).clip(CircleShape).background(Color.White)
-                            .border(4.dp, Color.Black, CircleShape),
+                        modifier = Modifier.size(110.dp).clip(CircleShape).background(Color.White).border(4.dp, Color.Black, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
@@ -101,13 +93,15 @@ fun ProfileScreen(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
+                    // FIXED: username now displays your real name
                     ProfileInfoRow(label = "USERNAME", value = user?.username?.uppercase() ?: "GUEST")
                     ProfileInfoRow(label = "EMAIL", value = user?.email ?: "N/A")
+
+                    // FIXED: Displays the real record from the database
                     ProfileInfoRow(label = "HIGHEST SCORE", value = highScore.toString())
 
                     Spacer(modifier = Modifier.height(32.dp))
 
-                    // Styled Logout Button
                     Button(
                         onClick = {
                             viewModel.logout()
@@ -130,6 +124,6 @@ fun ProfileInfoRow(label: String, value: String) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         Text(text = label, color = Color.Black.copy(alpha = 0.6f), fontSize = 13.sp, fontWeight = FontWeight.ExtraBold)
         Text(text = value, color = Color.Black, fontSize = 22.sp, fontFamily = MyCustomFont)
-        HorizontalDivider(color = Color.Black.copy(alpha = 0.15f), thickness = 2.dp, modifier = Modifier.padding(top = 4.dp))
+        Divider(color = Color.Black.copy(alpha = 0.15f), thickness = 2.dp, modifier = Modifier.padding(top = 4.dp))
     }
 }

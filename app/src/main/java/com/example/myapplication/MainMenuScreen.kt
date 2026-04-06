@@ -32,32 +32,22 @@ import com.example.myapplication.data.User
 @Composable
 fun MainMenuScreen(navController: NavController, user: User?) {
     Box(modifier = Modifier.fillMaxSize()) {
-        // 1. Background Image with 12dp Blur (Matches Login/Signup)
         Image(
             painter = painterResource(id = R.drawable.bg_image),
             contentDescription = "Background",
             contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .blur(radius = 12.dp)
+            modifier = Modifier.fillMaxSize().blur(radius = 12.dp)
         )
 
-        // 2. Top Bar (Username Tag and Profile Icon)
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(16.dp),
+            modifier = Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Username Tag
             Box(
                 modifier = Modifier
                     .background(
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(Color(0xFFFFF176), Color(0xFFFFB74D))
-                        ),
+                        brush = Brush.horizontalGradient(listOf(Color(0xFFFFF176), Color(0xFFFFB74D))),
                         shape = RoundedCornerShape(10.dp)
                     )
                     .border(3.dp, Color.Black, RoundedCornerShape(10.dp))
@@ -72,7 +62,6 @@ fun MainMenuScreen(navController: NavController, user: User?) {
                 )
             }
 
-            // Profile Icon
             Box(
                 modifier = Modifier
                     .size(70.dp)
@@ -92,21 +81,18 @@ fun MainMenuScreen(navController: NavController, user: User?) {
             }
         }
 
-        // 3. Main Menu Buttons Column (Centered)
         Column(
             modifier = Modifier.align(Alignment.Center),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp) // Adjusted spacing for 5 buttons
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             MenuButton(text = "PLAY") { navController.navigate("difficulty_select") }
             MenuButton(text = "CARDS") { navController.navigate("cards_collection") }
 
-            // NEW LEADERBOARD BUTTON (Placeholder navigation)
-            MenuButton(text = "LEADERBOARD") { /* TODO: navController.navigate("leaderboard") */ }
+            // THE FIX: Button is now connected to the leaderboard screen
+            MenuButton(text = "LEADERBOARD") { navController.navigate("leaderboard") }
 
             MenuButton(text = "SETTINGS") { navController.navigate("settings") }
-
-            // EXIT Button
             MenuButton(text = "EXIT") {
                 navController.navigate("login") {
                     popUpTo("main_menu") { inclusive = true }
@@ -119,30 +105,13 @@ fun MainMenuScreen(navController: NavController, user: User?) {
 @Composable
 fun MenuButton(text: String, onClick: () -> Unit) {
     Box(
-        modifier = Modifier
-            .width(280.dp)
-            .height(80.dp) // Slightly adjusted height to fit 5 buttons comfortably
-            .clickable { onClick() }
+        modifier = Modifier.width(280.dp).height(80.dp).clickable { onClick() }
     ) {
-        // Shadow Layer (Offset Box)
+        Box(modifier = Modifier.matchParentSize().offset(8.dp, 8.dp).background(Color.Black.copy(alpha = 0.2f), RoundedCornerShape(15.dp)))
         Box(
-            modifier = Modifier
-                .matchParentSize()
-                .offset(x = 8.dp, y = 8.dp)
-                .background(Color.Black.copy(alpha = 0.2f), RoundedCornerShape(15.dp))
-        )
-
-        // Main Button Body (Gradient with custom Opacity)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
+            modifier = Modifier.fillMaxSize()
                 .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFFFFF176).copy(alpha = 0.6f), // Your preferred opacity
-                            Color(0xFFFFB74D).copy(alpha = 0.85f)
-                        )
-                    ),
+                    brush = Brush.verticalGradient(listOf(Color(0xFFFFF176).copy(alpha = 0.6f), Color(0xFFFFB74D).copy(alpha = 0.85f))),
                     shape = RoundedCornerShape(15.dp)
                 )
                 .border(4.dp, Color.Black, RoundedCornerShape(15.dp)),
@@ -151,16 +120,10 @@ fun MenuButton(text: String, onClick: () -> Unit) {
             Text(
                 text = text,
                 color = Color.White,
-                fontSize = 28.sp, // Scaled down slightly to fit "LEADERBOARD" text
+                fontSize = 28.sp,
                 fontFamily = MyCustomFont,
                 fontWeight = FontWeight.ExtraBold,
-                style = TextStyle(
-                    shadow = Shadow(
-                        color = Color.Black,
-                        offset = Offset(5f, 5f),
-                        blurRadius = 3f
-                    )
-                )
+                style = TextStyle(shadow = Shadow(Color.Black, Offset(5f, 5f), 3f))
             )
         }
     }
